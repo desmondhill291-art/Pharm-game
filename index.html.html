@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>💊 Pharm Study</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { font-family: -apple-system, 'Segoe UI', sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; }
+
+/* ── HEADER ── */
+.header { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: #1e293b; border-bottom: 1px solid #334155; position: sticky; top: 0; z-index: 20; }
+.header h1 { font-size: 1.05rem; color: #38bdf8; font-weight: 700; }
+.score-pill { background: #0f172a; border-radius: 20px; padding: 6px 14px; font-size: 0.82rem; color: #94a3b8; }
+.score-pill b { color: #4ade80; }
+.meds-btn { background: #7c3aed; color: white; border: none; padding: 9px 16px; border-radius: 20px; font-size: 0.85rem; font-weight: 700; cursor: pointer; touch-action: manipulation; -webkit-appearance: none; white-space: nowrap; }
+.meds-btn:active { background: #8b5cf6; }
+
+/* ── MAIN ── */
+.main { padding: 18px; max-width: 680px; margin: 0 auto; padding-bottom: env(safe-area-inset-bottom, 20px); }
+
+/* ── PROGRESS ROW ── */
+.progress-row { display: flex; justify-content: space-between; font-size: 0.78rem; color: #64748b; margin-bottom: 14px; }
+
+/* ── QUESTION CARD ── */
+.q-card { background: #1e293b; border-radius: 18px; padding: 22px 20px; border: 2px solid #334155; transition: border-color 0.3s; margin-bottom: 14px; }
+.q-card.correct-card { border-color: #4ade80; }
+.q-card.wrong-card   { border-color: #f87171; }
+.q-num { font-size: 0.72rem; color: #64748b; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.q-text { font-size: 1.12rem; line-height: 1.65; color: #f1f5f9; }
+
+/* ── OPTIONS ── */
+.options { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+.opt { width: 100%; text-align: left; padding: 13px 16px; border-radius: 13px; border: 2px solid #334155; background: #0f172a; color: #e2e8f0; font-size: 0.97rem; cursor: pointer; touch-action: manipulation; -webkit-appearance: none; display: flex; align-items: center; gap: 12px; min-height: 52px; transition: border-color 0.2s, background 0.2s; }
+.opt:active:not(:disabled) { border-color: #38bdf8; background: #0f2340; }
+.opt:disabled { cursor: default; }
+.opt-ltr { width: 30px; height: 30px; border-radius: 50%; background: #1e293b; color: #64748b; font-size: 0.82rem; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background 0.2s, color 0.2s; }
+.opt.correct-ans { border-color: #4ade80; background: rgba(74,222,128,0.08); }
+.opt.correct-ans .opt-ltr { background: #4ade80; color: #052e16; }
+.opt.wrong-ans { border-color: #f87171; background: rgba(248,113,113,0.08); }
+.opt.wrong-ans .opt-ltr { background: #f87171; color: #450a0a; }
+
+/* ── RESULT BOX ── */
+.result-box { display: none; border-radius: 13px; padding: 14px 16px; font-size: 0.92rem; line-height: 1.55; margin-top: 4px; }
+.result-box.show { display: block; }
+.result-box.rb-correct { background: rgba(74,222,128,0.09); border: 1px solid #4ade80; color: #86efac; }
+.result-box.rb-wrong   { background: rgba(248,113,113,0.09); border: 1px solid #f87171; color: #fca5a5; }
+
+/* ── NEXT / RESTART ── */
+.btn-row { display: none; justify-content: center; margin-top: 14px; }
+.btn-row.show { display: flex; }
+.next-btn { background: #8b5cf6; color: white; border: none; padding: 14px 44px; border-radius: 14px; font-size: 1rem; font-weight: 700; cursor: pointer; touch-action: manipulation; -webkit-appearance: none; min-height: 52px; }
+.next-btn:active { background: #a78bfa; }
+
+/* ── FINAL SCREEN ── */
+.final-screen { display: none; text-align: center; padding: 40px 20px; }
+.final-screen.show { display: block; }
+.final-pct { font-size: 4.5rem; font-weight: 800; }
+.final-score-label { font-size: 1rem; color: #94a3b8; margin: 8px 0 6px; }
+.final-detail { font-size: 0.9rem; color: #64748b; margin-bottom: 30px; }
+.final-msg { font-size: 1.2rem; font-weight: 700; margin-bottom: 30px; }
+.restart-btn { background: #38bdf8; color: #0f172a; border: none; padding: 14px 44px; border-radius: 14px; font-size: 1rem; font-weight: 700; cursor: pointer; touch-action: manipulation; -webkit-appearance: none; }
+
+/* ── MED INFO MODAL ── */
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 50; display: none; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.modal-bg.show { display: block; }
+.modal-inner { background: #0f172a; min-height: 100%; max-width: 680px; margin: 0 auto; padding: 0 0 40px; }
+.modal-sticky { position: sticky; top: 0; background: #0f172a; z-index: 51; padding: 16px 18px 12px; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; }
+.modal-sticky h2 { color: #38bdf8; font-size: 1.15rem; }
+.modal-close { background: #334155; border: none; color: #e2e8f0; width: 36px; height: 36px; border-radius: 50%; font-size: 1.15rem; cursor: pointer; touch-action: manipulation; display: flex; align-items: center; justify-content: center; }
+.med-list { padding: 14px 18px; display: flex; flex-direction: column; gap: 8px; }
+.med-item { background: #1e293b; border-radius: 14px; border: 1px solid #334155; overflow: hidden; }
+.med-toggle { width: 100%; padding: 14px 16px; background: transparent; border: none; cursor: pointer; touch-action: manipulation; text-align: left; display: flex; justify-content: space-between; align-items: center; }
+.med-toggle:active { background: rgba(255,255,255,0.03); }
+.med-toggle-left .med-name { font-size: 1rem; font-weight: 600; color: #f1f5f9; display: block; }
+.med-toggle-left .med-class { font-size: 0.75rem; color: #94a3b8; display: block; margin-top: 2px; }
+.chevron { color: #64748b; transition: transform 0.25s; font-size: 0.9rem; }
+.med-item.open .chevron { transform: rotate(180deg); }
+.med-body { display: none; padding: 0 16px 16px; }
+.med-item.open .med-body { display: block; }
+.info-sep { height: 1px; background: #334155; margin-bottom: 14px; }
+.info-sec { margin-bottom: 12px; }
+.info-lbl { font-size: 0.68rem; color: #38bdf8; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; margin-bottom: 4px; }
+.info-val { font-size: 0.88rem; color: #cbd5e1; line-height: 1.6; }
+.antidote-chip { display: inline-block; background: rgba(251,191,36,0.12); color: #fbbf24; border: 1px solid #fbbf24; padding: 3px 11px; border-radius: 12px; font-size: 0.78rem; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <h1>💊 Pharm Study</h1>
+  <div class="score-pill">Score: <b id="scoreDisplay">0</b>/<span id="totalDisplay">0</span></div>
+  <button class="meds-btn" onclick="openMeds()">📖 Med Info</button>
+</div>
+
+<!-- MAIN GAME -->
+<div class="main" id="gameArea">
+  <div class="progress-row">
+    <span id="qLabel">Question 1</span>
+    <span id="streakLabel">🔥 Streak: 0</span>
+  </div>
+
+  <div class="q-card" id="qCard">
+    <div class="q-num" id="qNum"></div>
+    <div class="q-text" id="qText"></div>
+    <div class="options" id="optionsWrap"></div>
+    <div class="result-box" id="resultBox"></div>
+  </div>
+
+  <div class="btn-row" id="nextRow">
+    <button class="next-btn" onclick="nextQ()">Next Question →</button>
+  </div>
+
+  <!-- FINAL -->
+  <div class="final-screen" id="finalScreen">
+    <div class="final-pct" id="finalPct"></div>
+    <div class="final-score-label">Final Score</div>
+    <div class="final-detail" id="finalDetail"></div>
+    <div class="final-msg" id="finalMsg"></div>
+    <button class="restart-btn" onclick="restartGame()">🔄 Play Again</button>
+  </div>
+</div>
+
+<!-- MED INFO MODAL -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal-inner">
+    <div class="modal-sticky">
+      <h2>📖 Medication Reference</h2>
+      <button class="modal-close" onclick="closeMeds()">✕</button>
+    </div>
+    <div class="med-list" id="medList"></div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════
+// QUESTIONS
+// ════════════════════════════════════════════
+const questions = [
+  // ── ORIGINAL 55 EXAM QUESTIONS ──
+  { q:"Antidote for Magnesium Sulfate?", opts:["Epoetin Alpha","Sodium Bicarb","Calcium Gluconate","Kayexalate"], ans:2 },
+  { q:"Phytonadione is the antidote for?", opts:["Heparin","Warfarin","Enoxaparin","Alprazolam"], ans:1 },
+  { q:"This med can be given to treat patent ductus arteriosus in preemies and also as a tocolytic.", opts:["Terbutaline","Mag Sulfate","Epinephrine","Indomethacin"], ans:3 },
+  { q:"BP must be assessed with this calcium channel blocker that is also a tocolytic.", opts:["Nifedipine","Terbutaline","Mag Sulfate","Indomethacin"], ans:0 },
+  { q:"This tocolytic also helps to manage irreversible airway disease.", opts:["Mag Sulfate","Terbutaline","Albuterol","Bromfed"], ans:1 },
+  { q:"S/S of infection must be reported when on this drug class.", opts:["Corticosteroid","Cholinergics","Anticholinergics","Tocolytics"], ans:0 },
+  { q:"Which of the following would be best to administer with Ferrous Sulfate?", opts:["Milk","OJ","High fat meal","Coffee"], ans:1 },
+  { q:"High CBGs, osteoporosis, fluid retention and hypokalemia can occur with long term use of this medication.", opts:["Mag Sulfate","Protamine Sulfate","Prednisone","Oxybutynin"], ans:2 },
+  { q:"Normal serum creatinine?", opts:["5–10","136–145","0.5–1.2","9–10.5"], ans:2 },
+  { q:"Adverse effects of this diuretic include tinnitus, hypotension, excessive urination, dehydration, hypokalemia, and hyponatremia.", opts:["Hydrochlorothiazide","Bethanechol","Epoetin Alpha","Furosemide"], ans:3 },
+  { q:"Hypokalemia can cause digoxin toxicity. Because of this, we have to monitor closely when patients take digoxin and this diuretic.", opts:["Lasix","Mag Sulfate","Hydrochlorothiazide","Indomethacin"], ans:0 },
+  { q:"Drug class for Oxybutynin?", opts:["Cholinergic","Anticholinergic","Tocolytic","Loop Diuretic"], ans:1 },
+  { q:"Which of the following do we NOT give salt substitutes with?", opts:["Spironolactone","HCTZ","Furosemide","Bethanechol"], ans:0 },
+  { q:"This medication is given to treat overactive bladder.", opts:["Oxybutynin","Furosemide","Bethanechol","Ferrous Sulfate"], ans:0 },
+  { q:"This med is often given to treat urinary retention not related to an obstruction, to include post-op and post-partum retention.", opts:["Oxybutynin","Bethanechol","Furosemide","Epoetin Alpha"], ans:1 },
+  { q:"This drug is strictly contraindicated with asthma patients.", opts:["Oxybutynin","Furosemide","Bethanechol","Terbutaline"], ans:2 },
+  { q:"This tocolytic can also treat preeclampsia seizures.", opts:["Terbutaline","Indomethacin","Mag Sulfate","Nifedipine"], ans:2 },
+  { q:"Potassium lab value?", opts:["9–10.5","3.5–5.0","5,000–10,000","150,000–400,000"], ans:1 },
+  { q:"Antidote for Alprazolam (benzodiazepine)?", opts:["Flumazenil","Calcium Gluconate","Polystyrene Sulfonate","Phytonadione"], ans:0 },
+  { q:"This med treats BPH and male pattern baldness.", opts:["Tamsulosin","Epoetin Alpha","Finasteride","Phenazopyridine"], ans:2 },
+  { q:"Which of the following insulins can we NOT administer IV?", opts:["Levemir","Regular Insulin","Humulin R","Apidra"], ans:0 },
+  { q:"What is the onset of Lispro?", opts:["30 min–1 hr","15–30 min","0.5–3 hr","3–5 hr"], ans:1 },
+  { q:"What is the peak of NPH?", opts:["1–2 hr","1–5 hr","4–14 hr","0.5–3 hr"], ans:2 },
+  { q:"When administering this insulin, the meal should be within view and served within 15 minutes.", opts:["Levemir","Humulin N","Regular Insulin","Novolog"], ans:3 },
+  { q:"A midday snack is a necessity with this insulin.", opts:["Glargine","Detemir","NPH","Apidra"], ans:2 },
+  { q:"This oral diabetic medication can also treat PCOS.", opts:["Metformin","Semaglutide","Glipizide","Levemir"], ans:0 },
+  { q:"What is the lab value for fasting glucose?", opts:["50–120 mg/dL","70–105 mg/dL",">7%",">200 mg/dL"], ans:1 },
+  { q:"What is the normal lab range for Glycosylated Hemoglobin (HbA1c)?", opts:[">8%","<7%","4%–6%","70–120"], ans:2 },
+  { q:"What drug class can cause immunosuppression, osteoporosis, and high CBGs?", opts:["Anticholinergic","Corticosteroid","Cholinergic","Thionamide"], ans:1 },
+  { q:"What medication is contraindicated or has interactions with BOTH Metformin and Tamsulosin?", opts:["Tamoxifen","Epoetin Alpha","Cimetidine","Nifedipine"], ans:2 },
+  { q:"What med is given IV for myxedema coma?", opts:["PTU","Cortisol","Methimazole","Levothyroxine"], ans:3 },
+  { q:"What med is used to treat Graves disease?", opts:["Propylthiouracil (PTU)","Prednisone","Levothyroxine","Dexamethasone"], ans:0 },
+  { q:"This medication has a possible adverse effect of pancreatitis — monitor for signs and symptoms.", opts:["Metformin","Methimazole","Sitagliptin","PTU"], ans:2 },
+  { q:"Toxicity with this med will manifest as anxiety, tremors, tachycardia, and weight loss.", opts:["Methimazole","Levothyroxine","PTU","Prednisone"], ans:1 },
+  { q:"Overmedication with this med can manifest as drowsiness, weight gain, bradycardia, depression, and cold intolerance.", opts:["Dexamethasone","Levothyroxine","Sitagliptin","Methimazole"], ans:3 },
+  { q:"Stopping this medication abruptly can lead to a thyroid storm.", opts:["Levothyroxine","Methimazole / PTU","Metformin","Prednisone"], ans:1 },
+  { q:"This medication increases the effect of digoxin and anticoagulants when given together.", opts:["Glucagon","Levothyroxine","PTU / Methimazole","Glargine"], ans:2 },
+  { q:"This medication must be held/stopped 24–48 hours before AND after a procedure with contrast dye.", opts:["Digoxin","Levothyroxine","Metformin","Prednisone"], ans:2 },
+  { q:"This medication has increased risk of lactic acidosis and should not be given to patients with renal impairment, DKA, alcoholism, or severe infection.", opts:["Sitagliptin","Metformin","Humalog","Prednisone"], ans:1 },
+  { q:"Monitor for signs and symptoms of agranulocytosis with this medication.", opts:["Levothyroxine","Methimazole","Sitagliptin","Glargine"], ans:1 },
+  { q:"Antidote for Enoxaparin / Heparin?", opts:["Calcium Gluconate","Protamine Sulfate","Kayexalate","Polystyrene Sulfonate"], ans:1 },
+  { q:"Monitor PT/INR when taking this medication.", opts:["Heparin","Enoxaparin","Coumadin (Warfarin)","Lovenox"], ans:2 },
+  { q:"This lab should be less than 130 mg/dL.", opts:["LDL","HDL","Total Cholesterol","Triglycerides"], ans:0 },
+  { q:"This lab should be less than 200 mg/dL.", opts:["HDL","Total Cholesterol","LDL","Triglycerides"], ans:1 },
+  { q:"Which of the following is the gold standard test for MI?", opts:["Myoglobin","Creatine Kinase","Troponin","BUN"], ans:2 },
+  { q:"Hold if HR < 60. Adverse effects include bradycardia, bronchoconstriction, nasal congestion, and orthostatic hypotension.", opts:["Nitroglycerin","Metoprolol","Atorvastatin","Lisinopril"], ans:1 },
+  { q:"Antidote for Beta-Blockers?", opts:["Phytonadione","Protamine Sulfate","Glucagon","Vitamin K"], ans:2 },
+  { q:"Do NOT take nitroglycerin with this medication due to both causing vasodilation and extreme hypotension.", opts:["Metoprolol","Sildenafil","Atorvastatin","Glipizide"], ans:1 },
+  { q:"This medication is an antiplatelet that can cause GI ulcers if taken on an empty stomach.", opts:["Aspirin","Acetaminophen","Heparin","Warfarin"], ans:0 },
+  { q:"The earliest sign of toxicity with this med is ototoxicity.", opts:["Epoetin Alfa","Aspirin","Glucagon","Nitroglycerin"], ans:1 },
+  { q:"Patients with A-fib or a valve replacement will be put on this med for a lifetime.", opts:["Heparin","Aspirin","Warfarin","Nifedipine"], ans:2 },
+  { q:"Antidote for Fentanyl?", opts:["Polystyrene Sulfonate","Protamine Sulfate","Glucagon","Naloxone"], ans:3 },
+  { q:"Normal lab value for WBC?", opts:["5,000–10,000","10–20","150,000–400,000","4%–6%"], ans:0 },
+  { q:"Always handle this med with gloves. The most common side effect is a headache.", opts:["Propranolol","Nifedipine","Nitroglycerin","Lisinopril"], ans:2 },
+  { q:"This medication can mask signs and symptoms of hypoglycemia.", opts:["Furosemide","Metoprolol","Atorvastatin","Norco"], ans:1 },
+
+  // ── LAB VALUES ──
+  { q:"Normal platelet count?", opts:["5,000–10,000","10–20","150,000–400,000","0.5–1.2"], ans:2 },
+  { q:"Normal calcium (Ca²⁺) lab value?", opts:["3.5–5.0","9–10.5","135–145","10–20"], ans:1 },
+  { q:"Normal sodium (Na⁺) lab value?", opts:["9–10.5","3.5–5.0","10–20","136–145"], ans:3 },
+  { q:"Normal BUN lab value?", opts:["0.5–1.2","10–20","5,000–10,000","4%–6%"], ans:1 },
+
+  // ── ACE INHIBITORS (LISINOPRIL) ──
+  { q:"A patient on Lisinopril (ACE inhibitor) develops a persistent dry cough. What is the most appropriate nursing action?", opts:["Increase the patient's fluid intake","Tell the patient to gargle with salt water","Notify the provider — may need to switch to an ARB","Administer an antihistamine"], ans:2 },
+  { q:"ACE inhibitors (like Lisinopril) are contraindicated during which of the following?", opts:["Hypertension","Heart failure","Pregnancy","Diabetic neuropathy"], ans:2 },
+  { q:"What electrolyte imbalance is a key risk with ACE inhibitors?", opts:["Hypokalemia","Hyponatremia","Hyperkalemia","Hypercalcemia"], ans:2 },
+  { q:"The nurse should monitor which labs closely when a patient is started on Lisinopril?", opts:["Platelets and WBC","BUN and Creatinine","Fasting glucose and HbA1c","PT/INR"], ans:1 },
+
+  // ── APIXABAN (ELIQUIS) ──
+  { q:"What is the antidote for Apixaban (Eliquis)?", opts:["Protamine Sulfate","Vitamin K (Phytonadione)","Andexinet Alpha","Flumazenil"], ans:2 },
+  { q:"Apixaban (Eliquis) should be discontinued how long before a surgical procedure?", opts:["12 hours","24 hours","48 hours","1 week"], ans:2 },
+  { q:"Which of the following is a contraindication for Apixaban (Eliquis)?", opts:["Hypertension","Active bleeding or severe renal impairment","Hypothyroidism","Urinary retention"], ans:1 },
+
+  // ── ARBs (LOSARTAN) ──
+  { q:"What drug class is Losartan (Cozaar)?", opts:["ACE Inhibitor","Beta Blocker","ARB — Angiotensin II Receptor Blocker","Calcium Channel Blocker"], ans:2 },
+  { q:"ARBs (like Losartan) are often prescribed when patients cannot tolerate ACE inhibitors due to which side effect?", opts:["Bradycardia","Persistent dry cough","Hyperglycemia","Ototoxicity"], ans:1 },
+  { q:"A patient taking Losartan (ARB) should avoid which of the following?", opts:["Vitamin C supplements","Salt substitutes (high in potassium)","Calcium supplements","Grapefruit juice"], ans:1 },
+
+  // ── PHENAZOPYRIDINE (PYRIDIUM) ──
+  { q:"What color will urine turn when taking Phenazopyridine (Pyridium)?", opts:["Blue","Brown","Orange","Dark green"], ans:2 },
+  { q:"Phenazopyridine (Pyridium) is given to relieve burning and pain with urination. What should the nurse clarify to the patient?", opts:["It treats the underlying UTI infection","It only relieves symptoms and does NOT treat infection","It is an antibiotic","It prevents future UTIs"], ans:1 },
+
+  // ── EPOETIN ALPHA (EPOGEN) ──
+  { q:"Epoetin Alpha (Epogen) is used to treat anemia associated with which condition?", opts:["Iron deficiency anemia","Renal failure, chemotherapy, or HIV/AIDS","Vitamin B12 deficiency","Sickle cell disease"], ans:1 },
+  { q:"A patient receiving Epoetin Alpha must be placed on seizure precautions. What triggers this risk?", opts:["Low potassium levels","Blood counts rising too quickly","High blood glucose","Fluid overload"], ans:1 },
+  { q:"Which serious adverse effect of Epoetin Alpha requires close cardiovascular monitoring?", opts:["Hypoglycemia","Thrombotic events (MI, CVA, DVT)","Ototoxicity","Hepatotoxicity"], ans:1 },
+
+  // ── DIGOXIN (ADDITIONAL) ──
+  { q:"What is the therapeutic serum level for Digoxin?", opts:["0.5–1.0 ng/mL","0.8–2.0 ng/mL","2.0–4.0 ng/mL","1.5–3.0 ng/mL"], ans:1 },
+  { q:"The nurse should HOLD Digoxin and notify the provider if the patient's heart rate is below what value?", opts:["50 bpm","55 bpm","60 bpm","70 bpm"], ans:2 },
+  { q:"What are the EARLY signs of Digoxin toxicity?", opts:["Tinnitus and hearing loss","Anorexia, nausea, and vomiting","Chest pain and shortness of breath","Urinary retention and dry mouth"], ans:1 },
+  { q:"What change in vision is a classic sign of Digoxin toxicity?", opts:["Blue tint to vision","Red tint to vision","Yellow or green tint to vision","Complete loss of peripheral vision"], ans:2 },
+  { q:"What electrolyte imbalance significantly increases the risk of Digoxin toxicity?", opts:["Hypernatremia","Hypercalcemia","Hypokalemia","Hypermagnesemia"], ans:2 },
+  { q:"What is the antidote for Digoxin toxicity?", opts:["Protamine Sulfate","Flumazenil","Digoxin Immune Fab (Digibind)","Naloxone"], ans:2 },
+  { q:"A patient on Digoxin has a potassium level of 2.8 mEq/L. What is the nurse's priority concern?", opts:["Increased risk of Digoxin toxicity","Metabolic alkalosis","Pulmonary edema","Hyperglycemia"], ans:0 },
+  { q:"Which of the following diuretics, when given with Digoxin, increases the risk of Digoxin toxicity due to potassium loss?", opts:["Spironolactone","Furosemide (Lasix)","Mannitol","Acetazolamide"], ans:1 },
+
+  // ── STATINS — HEPATOTOXICITY / MYOPATHY / RHABDOMYOLYSIS ──
+  { q:"Which serious muscle-related adverse effect of statins can be life-threatening if it progresses?", opts:["Peripheral neuropathy","Myopathy → Rhabdomyolysis","Hepatotoxicity","Pancreatitis"], ans:1 },
+  { q:"A patient on Atorvastatin reports new muscle pain, weakness, and fatigue. What should the nurse suspect and report?", opts:["Angioedema","Peripheral neuropathy","Myopathy — possible early rhabdomyolysis","Hepatotoxicity"], ans:2 },
+  { q:"What baseline lab must be obtained BEFORE starting a patient on statin therapy?", opts:["CBC","Liver function tests (LFTs)","BUN and Creatinine","Thyroid panel (TSH)"], ans:1 },
+  { q:"A patient on Simvastatin develops muscle pain and their urine appears dark/cola-colored. What condition does this indicate?", opts:["Hepatotoxicity","Digoxin toxicity","Rhabdomyolysis","Lactic acidosis"], ans:2 },
+  { q:"What should a patient on statin therapy avoid due to increased risk of myopathy and hepatotoxicity?", opts:["Orange juice","Grapefruit juice","Cranberry juice","Apple juice"], ans:1 },
+  { q:"Which of the following symptoms should a patient on a statin report to the provider IMMEDIATELY?", opts:["Mild headache","Nausea after first dose","Muscle pain, weakness, or dark urine","Dry mouth"], ans:2 },
+  { q:"How often should liver function tests be monitored when a patient is first started on a statin?", opts:["Every 5 years","Every 1–2 months initially, then periodically","Only at baseline","Weekly for the first month"], ans:1 },
+
+  // ── BLEEDING RISK: HERBS AND S/S ──
+  { q:"Which herbs are known to INCREASE the risk of bleeding when taken with anticoagulants?", opts:["Echinacea, lavender, chamomile","Ginkgo, ginger, garlic","St. John's Wort, valerian, melatonin","Peppermint, turmeric, flaxseed"], ans:1 },
+  { q:"A patient taking Warfarin says they use ginkgo supplements daily. What is the nurse's priority concern?", opts:["Decreased anticoagulant effect","Increased bleeding risk","Liver toxicity","Kidney impairment"], ans:1 },
+  { q:"Which of the following is a sign/symptom of bleeding that must be reported in a patient on anticoagulant therapy?", opts:["Orange-colored urine","Dark tarry stools, ecchymosis, or gingival bleeding","Increased urination and thirst","Bradycardia and constipation"], ans:1 },
+  { q:"A patient on Heparin suddenly develops tachycardia and hypotension. What complication should the nurse suspect first?", opts:["Anaphylactic reaction","Internal bleeding / hemorrhage","Pulmonary embolism","Digoxin toxicity"], ans:1 },
+  { q:"Which of the following is NOT a sign of anticoagulant-related bleeding?", opts:["Dark tarry stools","Ecchymosis (bruising)","Gingival bleeding","Urinary retention"], ans:3 },
+
+  // ── LOSARTAN / KIDNEY FAILURE ──
+  { q:"Losartan (ARB) is often given to manage hypertension in patients with which condition?", opts:["COPD","Chronic kidney disease or diabetic nephropathy","Graves disease","BPH"], ans:1 },
+
+  // ── AMLODIPINE / REFLEX TACHYCARDIA ──
+  { q:"A patient taking Amlodipine develops reflex tachycardia. Which drug class is given to counteract this side effect?", opts:["ACE Inhibitors","Beta Blockers","Loop Diuretics","Anticholinergics"], ans:1 },
+  { q:"When monitoring a patient on Amlodipine (CCB), the nurse should assess for which cardiovascular side effect related to heart rate?", opts:["Bradycardia","Reflex tachycardia","Heart block","Atrial flutter"], ans:1 },
+
+  // ── VERAPAMIL / DILTIAZEM / GRAPEFRUIT ──
+  { q:"Which calcium channel blockers should NOT be taken with grapefruit juice due to dangerous drug interactions?", opts:["Amlodipine and Nifedipine","Verapamil and Diltiazem","Felodipine and Nimodipine","Clevidipine and Nicardipine"], ans:1 },
+  { q:"Grapefruit juice interacts with Verapamil and Diltiazem by doing which of the following?", opts:["Decreasing drug absorption","Increasing drug levels — risk of toxicity","Causing renal failure","Reducing blood pressure too slowly"], ans:1 },
+];
+
+// ════════════════════════════════════════════
+// MED INFO DATA
+// ════════════════════════════════════════════
+const meds = [
+  {
+    name:"ACE Inhibitors — Lisinopril",
+    cls:"ACE Inhibitor | Cardiac",
+    antidote:"None",
+    uses:"Hypertension, Heart Failure, MI, Diabetic Neuropathy",
+    se:"Dry persistent cough, Angioedema, Hyperkalemia, Orthostatic hypotension (first dose) — memory: ACE = Agranulocytosis, Cough, Elevated K+",
+    ci:"Pregnancy & lactation, Chronic kidney disease/renal failure. NSAIDs decrease effect and increase kidney damage risk.",
+    nursing:"Monitor B/P 2 hrs after first dose; monitor BUN/Creatinine; avoid salt substitutes (raises K+); notify MD if dry cough develops.",
+    notes:"Ends in -pril. Captopril: take 1 hr before meals."
+  },
+  {
+    name:"Alprazolam (Benzodiazepine)",
+    cls:"Benzodiazepine | CNS",
+    antidote:"Flumazenil",
+    uses:"Anxiety, Panic disorders, Sedation",
+    se:"CNS depression, Drowsiness, Respiratory depression",
+    ci:"Pregnancy, Concurrent alcohol/CNS depressants",
+    nursing:"Monitor respiratory status; do not abruptly stop (withdrawal risk); fall precautions.",
+    notes:"Antidote: Flumazenil (Romazicon)"
+  },
+  {
+    name:"Amlodipine / Nifedipine — CCBs",
+    cls:"Calcium Channel Blocker | Cardiac",
+    antidote:"None",
+    uses:"Angina, Hypertension, Raynaud's disease, Pulmonary HTN; Nifedipine also used as tocolytic (preterm labor)",
+    se:"Reflex tachycardia (monitor HR — may require beta blocker to counteract), Orthostatic hypotension, Edema/swelling in legs",
+    ci:"Systolic BP <90, Cardiogenic shock; Verapamil and Diltiazem — do NOT take with grapefruit juice (increases drug levels → toxicity risk)",
+    nursing:"Monitor B/P & pulse before admin; hold if HR <60 or SBP <90; monitor for REFLEX TACHYCARDIA — notify provider, beta blocker may be ordered to counteract; monitor daily weight for edema; monitor I&O; Nifedipine — monitor B/P as tocolytic.",
+    notes:"Memory: -pines (hard pine trees). Nifedipine as tocolytic prevents calcium from entering uterine muscle cells. GRAPEFRUIT JUICE interacts with Verapamil and Diltiazem only — increases drug concentration and risk of toxicity."
+  },
+  {
+    name:"Apixaban (Eliquis)",
+    cls:"Anticoagulant | Hematopoietic",
+    antidote:"Andexinet Alpha",
+    uses:"Decrease risk of stroke/embolism in A-fib, Prevent DVT/PE after surgery",
+    se:"Hemorrhage / Bleeding",
+    ci:"Active bleeding, Severe renal impairment, Prosthetic heart valve, Lactation",
+    nursing:"D/C warfarin once INR <2 when converting to apixaban; D/C 48 hrs before surgery; monitor for bleeding.",
+    notes:"Antidote: Andexinet Alpha"
+  },
+  {
+    name:"ARBs — Losartan (Cozaar)",
+    cls:"Angiotensin II Receptor Blocker | Cardiac",
+    antidote:"None",
+    uses:"HTN, Heart Failure, Stroke prevention, Reduce mortality post-MI; used when patient cannot tolerate ACE inhibitors; often prescribed for HTN related to chronic kidney disease or diabetic nephropathy",
+    se:"Angioedema, Dry cough (less than ACE), Hypotension, Dizziness, R/F kidney injury",
+    ci:"Pregnancy & lactation, Bilateral renal stenosis, Single kidney, Lithium toxicity risk",
+    nursing:"Monitor B/P; monitor weight/edema for HF; avoid salt substitutes; R/F increased lithium toxicity if taken together; monitor BUN/Creatinine in patients with renal disease.",
+    notes:"Memory: ends in -sartan. Often used when ACE inhibitor causes cough. First-choice ARB for HTN in patients with chronic kidney disease or diabetic nephropathy."
+  },
+  {
+    name:"Aspirin",
+    cls:"Antiplatelet / NSAID | Hematopoietic",
+    antidote:"Activated Charcoal",
+    uses:"Prevent platelet clumping, Primary prevention of MI and CVA",
+    se:"GI ulcers/bleeding — take with food; Risk for bleeding; Salicylism toxicity: tinnitus, audio disturbances, sweating, dizziness, hyperventilation",
+    ci:"Bleeding disorders, Peptic ulcer, Severe kidney/liver disease; NOT for kids with fever or chicken pox (Reye's syndrome)",
+    nursing:"Monitor for bleeding; monitor for salicylism (tinnitus is EARLIEST sign); use enteric coated to decrease GI bleeding; take with food.",
+    notes:"Antidote: Activated Charcoal. Ototoxicity (tinnitus) is the earliest sign of aspirin toxicity."
+  },
+  {
+    name:"Beta Blockers — Metoprolol",
+    cls:"Beta Blocker / Sympatholytic | Cardiac",
+    antidote:"Glucagon",
+    uses:"HTN, Angina, Tachydysrhythmias, Heart Failure, MI",
+    se:"Bradycardia, Bronchoconstriction (c/i asthma), Decreased cardiac output, AV block, Orthostatic hypotension; Overdose: bradycardia, dizziness, drowsiness, cyanosis",
+    ci:"Asthma (beta-2 blockers like propranolol), Sinus bradycardia, 2nd/3rd degree heart block, DM patients — masks tachycardia of early hypoglycemia",
+    nursing:"Hold if pulse <60 — call MD; obtain baseline ECG; do NOT abruptly stop (rebound HTN/angina); self-monitor HR and BP; monitor CBG in diabetics.",
+    notes:"Memory: BB use -LOL. Antidote: Glucagon. DO NOT stop abruptly."
+  },
+  {
+    name:"Bethanechol",
+    cls:"Cholinergic (Muscarinic) | Urinary",
+    antidote:"Atropine",
+    uses:"Urinary tract stimulant — treats non-obstruction urinary retention, neurogenic bladder, post-op & post-partum urinary retention",
+    se:"SLUDGE: Salivation, Lacrimation, Urination, Defecation/Diarrhea, GI Distress, Emesis; Killer B's (cholinergic crisis): Bradycardia, Bronchospasm, Bronchorhea",
+    ci:"Urinary/GI obstruction, Asthma patients (causes bronchoconstriction)",
+    nursing:"Baseline B/P & pulse before and during; monitor I&O; monitor for bladder distention; administer 1 hr before or 2 hrs after meals to minimize n/v.",
+    notes:"Memory: SLUDGE effects. Give on empty stomach."
+  },
+  {
+    name:"Corticosteroids — Dexamethasone / Prednisone",
+    cls:"Corticosteroid / Glucocorticoid | Multiple Systems",
+    antidote:"None",
+    uses:"Anti-inflammatory (steroidal), Immunosuppression, Addison's disease (adrenal insufficiency) replacement",
+    se:"Increased glucose (even in non-diabetics), HTN, Edema, Osteoporosis (long-term), Adrenal suppression, Peptic ulcers, Increased infection risk, Fluid & sodium retention, Hypokalemia",
+    ci:"Active infections, Caution with DM/HTN/peptic ulcers/osteoporosis; decreases effectiveness of oral contraceptives",
+    nursing:"Monitor CBG; taper dose — do NOT stop abruptly (adrenal suppression); monitor B/P and K+ levels; admin with food to avoid GI distress; monitor weight; assess for Cushing's signs.",
+    notes:"Memory: -sone / -solone. Signs of Cushing's: moon face, buffalo hump, cutaneous striations. DM patients may need more insulin."
+  },
+  {
+    name:"Digoxin",
+    cls:"Cardiac Glycoside | Cardiac",
+    antidote:"Digoxin Immune Fab (Digibind)",
+    uses:"Increase force of heart contraction (positive inotropic), Decrease heart rate (negative chronotropic), Heart failure, A-fib",
+    se:"Bradycardia, GI effects (anorexia, n/v = early toxicity sign), CNS effects (weakness, fatigue, blurred or YELLOW vision = toxicity), Dysrhythmia with hypokalemia",
+    ci:"V-fib, V-tach, 2nd/3rd degree heart block; electrolyte imbalances; St. John's Wort decreases effectiveness",
+    nursing:"Hold and call MD if pulse <60 or >120; monitor K+ — low K+ increases toxicity risk; monitor Digoxin levels (therapeutic 0.8–2.0 ng/mL); K+-wasting diuretics increase toxicity risk.",
+    notes:"Therapeutic level: 0.8–2.0 ng/mL. Yellow vision = toxicity. Antidote: Digibind."
+  },
+  {
+    name:"Enoxaparin / Heparin",
+    cls:"Anticoagulant | Hematopoietic",
+    antidote:"Protamine Sulfate",
+    uses:"Prevent clotting (DVT, PE, CVA), Dialysis patients, Post-surgical DVT prophylaxis, Treats DIC",
+    se:"Hemorrhage, Heparin-Induced Thrombocytopenia (HIT) — monitor platelets",
+    ci:"Low platelet count, Uncontrolled bleeding, After eye/brain/spinal cord surgery, Lumbar puncture",
+    nursing:"HIGH ALERT — always use infusion pump for IV; monitor aPTT (1.5–2× baseline, therapeutic 60–80 sec); subcut in abdomen, 25–26 gauge, 45–90°, do NOT massage or aspirate; monitor v/s for bleeding; do not rub injection site.",
+    notes:"Antidote: Protamine Sulfate. aPTT monitors heparin. PT/INR monitors warfarin."
+  },
+  {
+    name:"Epoetin Alpha (Epogen)",
+    cls:"Hormone-Antianemic | Hematopoietic",
+    antidote:"None",
+    uses:"Anemia from renal failure, chemotherapy, or HIV/AIDS",
+    se:"HTN, Headache, Body ache, R/F thrombotic event (MI, CVA), R/F DVT, Seizures if blood counts rise too quickly",
+    ci:"Uncontrolled HTN, Caution in pregnancy",
+    nursing:"Monitor Hgb levels; monitor for DVT signs; seizure precautions (fast rise in blood counts); monitor B/P; do NOT mix or agitate with other meds.",
+    notes:"Menses and fertility may return in women of childbearing age. Consume more iron-rich foods."
+  },
+  {
+    name:"Ferrous Sulfate (Iron)",
+    cls:"Vitamins & Minerals | Hematopoietic",
+    antidote:"Deferoxamine",
+    uses:"Prevent and treat iron deficiency anemia",
+    se:"Nausea/GI upset, Constipation, Dark/black stool, Black stained teeth if liquid (drink with straw and rinse)",
+    ci:"Peptic ulcer, Regional enteritis, Ulcerative colitis, Severe liver disease; avoid antacids and tetracycline",
+    nursing:"Z-Track for IM injection (may stain skin); monitor CBC; do NOT give with antacids; empty stomach is best, but take with meals if GI upset; give with Vitamin C to increase absorption.",
+    notes:"Antidote: Deferoxamine. Stool should be dark/black, NOT red. Toxicity in children can be fatal (2–10g). Take Vitamin C to increase absorption."
+  },
+  {
+    name:"Finasteride (Proscar/Propecia)",
+    cls:"Androgen Inhibitor | Genitourinary (Male)",
+    antidote:"None",
+    uses:"BPH treatment, Male pattern baldness",
+    se:"Decreased libido, Impotence (sexual dysfunction — diminishes over time)",
+    ci:"Pregnant women must NOT handle (especially if crushed) — birth defects risk (testosterone inhibitor); caution with liver disease",
+    nursing:"Assess PSA levels (normal: 0–4 ng/mL) at baseline and during treatment; assess urine stream; assess nocturia, hesitancy, urgency.",
+    notes:"Testosterone inhibitor = birth defects. Pregnant women cannot handle this med."
+  },
+  {
+    name:"Furosemide (Lasix)",
+    cls:"Loop Diuretic (Potassium-Wasting) | Urinary/Cardiovascular",
+    antidote:"None",
+    uses:"Edema from CHF, hepatic/renal disease, HTN, Pulmonary edema",
+    se:"Dizziness, Tinnitus (ototoxic), Hypotension, Excessive urination, Photosensitivity, Dehydration, Hypokalemia, Hyponatremia",
+    ci:"Anuria; caution with DM, dehydration, gout; caution with digoxin (hypokalemia increases dig toxicity), lithium, NSAIDS",
+    nursing:"Monitor K+ (3.5–5); low K+ increases digoxin toxicity risk; report urine output <30 mL/hr; monitor B/P and I&O; monitor for thrombosis signs; ototoxic — report tinnitus.",
+    notes:"R/F digoxin toxicity if potassium is low. Usual dosing times: 0800 & 1400 — NOT in late afternoon (nocturia)."
+  },
+  {
+    name:"HCTZ — Hydrochlorothiazide",
+    cls:"Thiazide Diuretic (Potassium-Wasting) | Urinary/Cardiovascular",
+    antidote:"None",
+    uses:"HTN (first-choice med), Edema from HF, liver/kidney disease",
+    se:"Hypokalemia, Orthostatic hypotension, R/F digoxin toxicity if K+ is low",
+    ci:"Renal impairment, Lactation; caution with DM, low K+, hyperlipidemia, gout; caution with digoxin and lithium",
+    nursing:"Monitor K+ (3.5–5); report urine output <30 mL/hr; monitor B/P and I&O; take at same time each day.",
+    notes:"No ototoxicity risk (unlike furosemide), so can be used with ototoxic drugs. Usual dosing: 0800 & 1400 — NOT late afternoon."
+  },
+  {
+    name:"Indomethacin",
+    cls:"NSAID | Multiple Systems",
+    antidote:"None",
+    uses:"PDA (patent ductus arteriosus) closure in premature neonates (IV), Inflammatory disorders (osteoarthritis, RA, gout), Management of preterm labor",
+    se:"Dizziness, Drowsiness, Headache, Constipation, Increased risk of cardiovascular events (MI, CVA), GI bleeds",
+    ci:"Increased r/f enterocolitis in preemies; NOT recommended during 2nd half of pregnancy",
+    nursing:"PDA — monitor respiratory status, HR, B/P; monitor I&O; monitor for bleeding.",
+    notes:"Inhibits prostaglandin synthesis — allows PDA to close. Used as tocolytic AND for PDA closure."
+  },
+  {
+    name:"Insulin — Multiple Types",
+    cls:"Insulin | Endocrine",
+    antidote:"Glucagon",
+    uses:"DM Type 1 and Type 2, Promotes cellular uptake of glucose, Can treat hyperkalemia (drives K+ into cells)",
+    se:"Hypoglycemia (CBG <70): tachycardia, palpitations, diaphoresis, shakiness, weakness, confusion — 'cold and clammy, give them candy'; Lipohypertrophy if sites not rotated",
+    ci:"Thiazide diuretics/glucocorticoids raise CBG; sulfonylureas/beta blockers increase hypoglycemia risk; beta blockers can HIDE signs of hypoglycemia",
+    nursing:"Rotate injection sites (1 inch between sites); opened vials — room temp, 1 month; unopened — refrigerator; regular insulin is CLEAR (discard if cloudy); NPH — roll, do NOT shake; give midday snack with NPH.",
+    notes:"Lispro (Humalog): onset 15–30 min, peak 0.5–2.5 hr, duration 3–6 hr — give 15 min before meal | Regular (Humulin R): onset 0.5–1 hr, peak 1–5 hr, duration 6–10 hr — give 30 min before meal | NPH: onset 1–2 hr, peak 4–14 hr, duration 16–24 hr | Glargine (Lantus): onset 70 min, NO PEAK, duration 18–24 hr. Only Regular, Aspart, Glulisine & Lispro can be given IV. Levemir/Glargine = clear, do NOT give IV."
+  },
+  {
+    name:"Levothyroxine (Synthroid)",
+    cls:"Thyroid Hormone Replacement | Endocrine",
+    antidote:"None",
+    uses:"Hypothyroidism (thyroid hormone replacement), Myxedema Coma (IV route)",
+    se:"Overmedication/Thyrotoxicosis: anxiety, tachycardia, chest pain, nervousness, tremors, heat intolerance, fever, diaphoresis, weight loss; Chronic overtreatment: A-fib, increased fracture risk",
+    ci:"Thyrotoxicosis, Adrenal insufficiency; caution in elderly, cardiac patients, lactation; do NOT use for obesity treatment; calcium, antacids, and iron decrease absorption (take 4 hrs apart)",
+    nursing:"Obtain baseline vitals, weight, height; monitor thyroid labs; full effect takes 6–8 weeks; monitor cardiac excitability.",
+    notes:"Take on empty stomach 30–60 min BEFORE breakfast. Lifelong therapy — do NOT stop abruptly. Do NOT switch brands without MD approval."
+  },
+  {
+    name:"Magnesium Sulfate",
+    cls:"Mineral / Electrolyte / Smooth Muscle Relaxant",
+    antidote:"Calcium Gluconate",
+    uses:"Prevention of seizures with eclampsia (preeclampsia), Preterm labor, HTN, Hypomagnesemia",
+    se:"Arrhythmias, Hypotension, Muscle weakness; TOXICITY: diminished deep tendon reflexes, respiratory depression, bradycardia",
+    ci:"Avoid >5–7 days for preterm labor (may cause bone changes in newborn); avoid continuous use in active labor",
+    nursing:"HIGH-ALERT med — second check of dosage required; monitor neuro/DTRs during tx; monitor newborn for hypotension; monitor urine output; MONITOR FOR MAG TOXICITY: loss of DTRs, respiratory depression, bradycardia.",
+    notes:"Antidote: CALCIUM GLUCONATE. Signs of toxicity = diminished DTRs, respiratory depression, bradycardia."
+  },
+  {
+    name:"Metformin (Glucophage)",
+    cls:"Oral Anti-Diabetic / Biguanide | Endocrine",
+    antidote:"None",
+    uses:"Type 2 Diabetes (not Type 1), PCOS (polycystic ovary syndrome)",
+    se:"Anorexia, Nausea, Diarrhea, Weight loss; LACTIC ACIDOSIS (50% mortality) — signs: hyperventilation, myalgia, sluggishness, somnolence — withhold and report",
+    ci:"Renal insufficiency (rapidly becomes toxic), DKA, Severe infection, Shock, Kidney failure, Hypoxia, Alcohol use disorder; STOP 24–48 hrs before and after contrast dye procedures",
+    nursing:"STOP 24–48 hrs BEFORE and 24–48 hrs AFTER contrast dye; admin with food if GI upset; do NOT crush or chew tablet; severe lactic acidosis may require hemodialysis.",
+    notes:"Cimetidine and alcohol increase risk of lactic acidosis. Decreases effectiveness of contraceptives."
+  },
+  {
+    name:"Methimazole / PTU",
+    cls:"Thionamide (Antithyroid) | Endocrine",
+    antidote:"None",
+    uses:"Graves Disease (hyperthyroidism), Emergency treatment of thyrotoxicosis; Methimazole is first-line therapy",
+    se:"Overmedication (looks like hypothyroidism): drowsiness, depression, weight gain, edema, bradycardia, cold intolerance, dry skin; AGRANULOCYTOSIS — monitor for sore throat, fever, fatigue",
+    ci:"Methimazole: use in pregnancy only if benefit outweighs risk; contraindicated in lactation; caution with myelosuppression",
+    nursing:"Obtain baseline vitals, weight; monitor thyroid labs; monitor cardiac excitability; full effect takes 6–8 weeks; do NOT stop abruptly (thyroid crisis/storm).",
+    notes:"Memory: PTU = 'Put Thyroid Under.' Increases effect of digoxin and anticoagulants. Do NOT abruptly stop."
+  },
+  {
+    name:"Nitroglycerin (Nitro)",
+    cls:"Nitrate | Cardiac",
+    antidote:"None",
+    uses:"Acute MI treatment, Prophylaxis of chronic stable/variant angina",
+    se:"Headache (most common), Orthostatic hypotension (fall precautions!), Reflex tachycardia, Tolerance",
+    ci:"Severe anemia, Closed-angle glaucoma, Traumatic head injury (increases ICP); NEVER with ED medications (sildenafil — extreme hypotension); do NOT take with alcohol",
+    nursing:"Handle ointment with GLOVES; patch — apply to thoracic area and rotate sites; store in original dark/dry container; if B/P drops — lay down and elevate feet.",
+    notes:"SL nitro for acute angina: 1 tab q5 min × 3 total. If pain not relieved after 3rd tab — call 911. NEVER with sildenafil. Headache is most common S/E — take APAP/IBU."
+  },
+  {
+    name:"Oxybutynin (Ditropan)",
+    cls:"Anticholinergic | Urinary",
+    antidote:"None",
+    uses:"Overactive bladder, Urinary incontinence",
+    se:"Dry mouth, Urinary retention, Constipation, Blurred vision, Tachycardia, CNS effects — memory: 'Can't see, can't pee, can't spit, can't sh*t'",
+    ci:"Glaucoma, Urinary retention, GI obstruction, Myasthenia gravis",
+    nursing:"Monitor I&O; assess for urinary retention; encourage fluids; watch for heat stroke (decreased sweating); fall precautions.",
+    notes:"Anticholinergic = 'Hot as a hare, dry as a bone, red as a beet, mad as a hatter, blind as a bat.'"
+  },
+  {
+    name:"Phenazopyridine (Pyridium)",
+    cls:"Urinary Tract Analgesic | Renal",
+    antidote:"None",
+    uses:"Relieve burning with urination, UTI-related pain, frequency, and urgency — does NOT cure infection",
+    se:"Changes urine color to ORANGE (will stain clothing)",
+    ci:"Acute kidney injury, Chronic kidney disease",
+    nursing:"Encourage fluids; educate on UTI prevention; this med relieves symptoms but does NOT treat infection.",
+    notes:"Urine will be orange and will stain clothing. Cranberry juice prevents but does not treat UTI."
+  },
+  {
+    name:"Simvastatin / Atorvastatin (Statins)",
+    cls:"Statin / Antilipidemic | Hematopoietic",
+    antidote:"None",
+    uses:"Decrease LDL, Lower triglycerides, Raise HDL; Treat hyperlipidemia; Protect against MI and CVA in DM patients",
+    se:"Hepatotoxicity (monitor LFTs), MYOPATHY — muscle aches, pain, tiredness → can progress to RHABDOMYOLYSIS (dark/cola-colored urine, severe muscle breakdown — life-threatening)",
+    ci:"Pregnancy & lactation; grapefruit juice (increases drug levels); liver disorders; alcohol",
+    nursing:"Obtain baseline LFTs before starting; monitor LFTs every 1–2 months initially, then periodically; patient must REPORT muscle pain, weakness, or dark urine immediately; avoid grapefruit juice; avoid alcohol.",
+    notes:"Memory: -statins. Take with evening meal or at HS. Avoid grapefruit. RHABDOMYOLYSIS warning signs: muscle pain + weakness + dark (cola-colored) urine → HOLD and notify provider. Statins deplete CoQ10 — supplement may help reduce muscle pain."
+  },
+  {
+    name:"Sitagliptin (Januvia)",
+    cls:"DPP-4 Inhibitor / Oral Antidiabetic | Endocrine",
+    antidote:"None",
+    uses:"Type 2 Diabetes — increases incretin hormones to stimulate insulin secretion and decrease glucose release",
+    se:"PANCREATITIS — notify MD; headache, nausea, joint pain",
+    ci:"Can decrease effect of oral contraceptives; caution with renal failure",
+    nursing:"Monitor CBG; monitor for signs/symptoms of pancreatitis; check CBG log; monitor for hypoglycemia.",
+    notes:"Memory: -gliptins (DPP-4 inhibitors). Monitor for pancreatitis signs: abdominal pain, n/v."
+  },
+  {
+    name:"Spironolactone (Aldactone)",
+    cls:"Potassium-Sparing Diuretic | Urinary/Cardiovascular",
+    antidote:"None",
+    uses:"Hyperaldosteronism, CHF-related edema, Cirrhosis, HTN, Hypokalemia",
+    se:"Dizziness, GI upset, HYPERKALEMIA, Hyponatremia, Dehydration",
+    ci:"Hyperkalemia; do NOT give with K+ supplements or other K+ sparing meds; caution with ACE inhibitors, ARBs (increase K+); do NOT use with severe renal failure or anuria",
+    nursing:"Monitor K+ (3.5–5); report urine output <30 mL/hr; monitor B/P; daily weight; monitor I&O; avoid salt substitutes; avoid high K+ foods (oranges, bananas, potatoes).",
+    notes:"K+ foods: oranges, bananas, potatoes, dates, nuts, spinach. Glucose & insulin can treat hyperkalemia. Usual dosing not past 1400."
+  },
+  {
+    name:"Tamsulosin (Flomax)",
+    cls:"Antiadrenergic (Alpha Blocker) | Genitourinary (Male)",
+    antidote:"None",
+    uses:"BPH — decreases mechanical obstruction of urethra by relaxing smooth muscles of bladder neck and prostate",
+    se:"Hypotension, Dizziness, Nasal congestion, Sleepiness, Problems with ejaculation",
+    ci:"Hepatic or renal impairment; caution with cimetidine (decreases clearance of tamsulosin); caution with antihypertensives & nitroglycerine (severe BP drop)",
+    nursing:"Monitor B/P; teach orthostatic hypotension precautions; take at SAME TIME each day, 30 minutes AFTER a meal; careful driving until effects known.",
+    notes:"Cimetidine decreases clearance — avoid combination."
+  },
+  {
+    name:"Terbutaline",
+    cls:"Bronchodilator / Tocolytic | Respiratory/Reproductive",
+    antidote:"None",
+    uses:"Management of irreversible airway disease (bronchodilator — inhaled or SQ), Management of preterm labor (tocolytic — IV)",
+    se:"Nervousness, Restlessness, Tremor; monitor for SOB and tachycardia",
+    ci:"Lactation; pregnancy (unless using as management of preterm labor)",
+    nursing:"Monitor maternal pulse & B/P before and during peak of administration; assess maternal respiratory status; notify immediately if preterm labor resumes.",
+    notes:"Dual use: airway disease AND preterm labor. IV route for tocolytic use."
+  },
+  {
+    name:"Warfarin (Coumadin)",
+    cls:"Vitamin K Inhibitor | Hematopoietic",
+    antidote:"Vitamin K (Phytonadione)",
+    uses:"Prevent DVT and PE, Prevent clots with A-fib and prosthetic valves, Reduce risk of recurrent TIA and MI",
+    se:"HEMORRHAGE — S/S of bleeding: dark tarry stools (melena), ecchymosis (bruising), gingival bleeding, tachycardia, hypotension, petechiae, hematoma",
+    ci:"Pregnancy (crosses placenta), Low platelet counts, Eye/brain/spinal cord/lumbar puncture surgeries, Vitamin K deficiencies, Liver disorders, Alcohol use disorder, COQ10 decreases effect",
+    nursing:"Monitor PT/INR before giving and regularly during therapy (therapeutic INR 2–3, PT 18–24 sec); withhold and notify provider if outside range; teach patient to report ANY signs of bleeding immediately (dark tarry stools, unusual bruising, bleeding gums, tachycardia, hypotension).",
+    notes:"Memory: Go to WAR(farin) with Vitamin K(ing)-Phytonadione(fight). Therapeutic INR: 2–3. HERBS that INCREASE bleeding risk: Ginkgo, Ginger, Garlic, Ginseng, Feverfew, Saw Palmetto — avoid all. Also avoid ASA and NSAIDs. Maintain consistent Vitamin K intake. S/S bleeding = dark tarry stools, ecchymosis, gingival bleeding, tachycardia, hypotension."
+  },
+];
+
+// ════════════════════════════════════════════
+// GAME STATE
+// ════════════════════════════════════════════
+let qIndex = 0, score = 0, streak = 0;
+let answered = false;
+let shuffledQuestions = [];
+
+const LETTERS = ['A','B','C','D'];
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startGame() {
+  shuffledQuestions = shuffle(questions);
+  qIndex = 0; score = 0; streak = 0; answered = false;
+  document.getElementById('finalScreen').classList.remove('show');
+  document.getElementById('qCard').style.display = '';
+  document.getElementById('nextRow').classList.remove('show');
+  showQuestion();
+}
+
+function showQuestion() {
+  answered = false;
+  const q = shuffledQuestions[qIndex];
+  document.getElementById('qLabel').textContent = `Question ${qIndex+1} of ${shuffledQuestions.length}`;
+  document.getElementById('streakLabel').textContent = `🔥 Streak: ${streak}`;
+  document.getElementById('qNum').textContent = `Q${qIndex+1}`;
+  document.getElementById('qText').textContent = q.q;
+  document.getElementById('qCard').className = 'q-card';
+  document.getElementById('resultBox').className = 'result-box';
+  document.getElementById('nextRow').classList.remove('show');
+
+  const wrap = document.getElementById('optionsWrap');
+  wrap.innerHTML = '';
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.innerHTML = `<span class="opt-ltr">${LETTERS[i]}</span><span>${opt}</span>`;
+    btn.onclick = () => pickAnswer(i);
+    wrap.appendChild(btn);
+  });
+}
+
+function pickAnswer(idx) {
+  if (answered) return;
+  answered = true;
+  const q = shuffledQuestions[qIndex];
+  const opts = document.querySelectorAll('.opt');
+  opts.forEach(b => b.disabled = true);
+
+  opts[q.ans].classList.add('correct-ans');
+
+  const rb = document.getElementById('resultBox');
+  if (idx === q.ans) {
+    score++;
+    streak++;
+    opts[idx].classList.add('correct-ans');
+    document.getElementById('qCard').classList.add('correct-card');
+    rb.className = 'result-box show rb-correct';
+    rb.innerHTML = `✅ Correct! ${q.opts[q.ans]}`;
+  } else {
+    streak = 0;
+    opts[idx].classList.add('wrong-ans');
+    document.getElementById('qCard').classList.add('wrong-card');
+    rb.className = 'result-box show rb-wrong';
+    rb.innerHTML = `❌ Incorrect. The correct answer is: <strong>${q.opts[q.ans]}</strong>`;
+  }
+
+  document.getElementById('scoreDisplay').textContent = score;
+  document.getElementById('totalDisplay').textContent = qIndex + 1;
+  document.getElementById('streakLabel').textContent = `🔥 Streak: ${streak}`;
+  document.getElementById('nextRow').classList.add('show');
+}
+
+function nextQ() {
+  qIndex++;
+  if (qIndex >= shuffledQuestions.length) {
+    showFinal();
+  } else {
+    showQuestion();
+  }
+}
+
+function showFinal() {
+  document.getElementById('qCard').style.display = 'none';
+  document.getElementById('nextRow').classList.remove('show');
+  const pct = Math.round((score / shuffledQuestions.length) * 100);
+  const fs = document.getElementById('finalScreen');
+  document.getElementById('finalPct').textContent = pct + '%';
+  document.getElementById('finalPct').style.color = pct >= 80 ? '#4ade80' : pct >= 60 ? '#fbbf24' : '#f87171';
+  document.getElementById('finalDetail').textContent = `${score} correct out of ${shuffledQuestions.length} questions`;
+  let msg = pct >= 90 ? "🏆 Outstanding! You're ready for that exam!" :
+            pct >= 80 ? "💪 Great work! Keep pushing!" :
+            pct >= 70 ? "📚 Good effort — review the ones you missed!" :
+                        "🔄 Keep studying — you got this, Dez!";
+  document.getElementById('finalMsg').textContent = msg;
+  fs.classList.add('show');
+}
+
+function restartGame() {
+  startGame();
+}
+
+// ════════════════════════════════════════════
+// MED INFO MODAL
+// ════════════════════════════════════════════
+function buildMedList() {
+  const sorted = [...meds].sort((a,b) => a.name.localeCompare(b.name));
+  const list = document.getElementById('medList');
+  list.innerHTML = '';
+  sorted.forEach(med => {
+    const item = document.createElement('div');
+    item.className = 'med-item';
+    item.innerHTML = `
+      <button class="med-toggle" onclick="toggleMed(this)">
+        <div class="med-toggle-left">
+          <span class="med-name">${med.name}</span>
+          <span class="med-class">${med.cls}</span>
+        </div>
+        <span class="chevron">▼</span>
+      </button>
+      <div class="med-body">
+        <div class="info-sep"></div>
+        ${med.antidote && med.antidote !== 'None' ? `<div class="info-sec"><div class="info-lbl">⚠️ Antidote</div><span class="antidote-chip">${med.antidote}</span></div>` : ''}
+        <div class="info-sec"><div class="info-lbl">💊 Uses</div><div class="info-val">${med.uses}</div></div>
+        <div class="info-sec"><div class="info-lbl">⚡ Side Effects / Adverse Effects</div><div class="info-val">${med.se}</div></div>
+        <div class="info-sec"><div class="info-lbl">🚫 Contraindications</div><div class="info-val">${med.ci}</div></div>
+        <div class="info-sec"><div class="info-lbl">🩺 Nursing Implications</div><div class="info-val">${med.nursing}</div></div>
+        <div class="info-sec"><div class="info-lbl">📝 Key Notes</div><div class="info-val">${med.notes}</div></div>
+      </div>`;
+    list.appendChild(item);
+  });
+}
+
+function toggleMed(btn) {
+  const item = btn.closest('.med-item');
+  item.classList.toggle('open');
+}
+
+function openMeds() {
+  document.getElementById('modalBg').classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeMeds() {
+  document.getElementById('modalBg').classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+// ════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════
+buildMedList();
+startGame();
+</script>
+</body>
+</html>
